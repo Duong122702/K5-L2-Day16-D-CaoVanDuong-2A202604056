@@ -1,23 +1,26 @@
 {
   "schema": "day16-codex-v1",
-  "group_id": "",
+  "group_id": "K5-L2-Day16-D-2A202604056",
   "track": "D",
-  "status": "draft",
+  "status": "partial",
   "protocol": {
-    "pool": "",
+    "pool": "robotaxi_5k-train-idd-15drives-150img-seed16 + yolo_mvd-dark28",
     "evaluation_unit": "scene",
     "baseline": {
-      "name": "",
+      "name": "Đếm ảnh trước khi gộp",
       "seed": null
     },
     "proposed": {
-      "name": "",
+      "name": "Đếm cảnh sau khi gộp theo drive_no + khoảng frame + pHash",
       "seed": null
     },
-    "split_rule": "",
-    "verification_rule": "",
-    "scene_basis": "verified",
-    "coverage_axes": [],
-    "grouping_rule": ""
+    "split_rule": "So sánh hai cách đếm trên cùng 178 ảnh và cùng 6 ô. Kho gồm 15 chuyến IDD chọn ngẫu nhiên (seed 16) mỗi chuyến 10 khung liền nhau; cộng 28 ảnh Mapillary có độ sáng < 50 bổ sung có chủ đích cho các ô đêm.",
+    "verification_rule": "Kiểm bằng mắt 37 cặp (24 cặp pHash <= 15 và 13 cặp khung gần nhất mỗi chuyến). near_duplicate=true khi hai ảnh cùng một đoạn đường: cùng nền chính và phần lớn đối tượng; chỉ lệch nhẹ vị trí hoặc góc. Thời điểm: 28 ảnh độ sáng < 50 được xem lại bằng mắt (18 là đêm). Thời tiết: gắn bằng mắt theo cảnh cho 107 cảnh. Chỉ tiêu 200 cảnh/ô theo slide 6 và 23.",
+    "scene_basis": "estimate",
+    "coverage_axes": [
+      "thoi_diem",
+      "thoi_tiet"
+    ],
+    "grouping_rule": "Hai khung cùng drive_no liền nhau trong kho có frame_gap <= 300 thì cùng cảnh; thêm cạnh cho mọi cặp có pHash <= 10; cảnh = thành phần liên thông. SHA-256 dùng để loại trùng chính xác."
   }
 }

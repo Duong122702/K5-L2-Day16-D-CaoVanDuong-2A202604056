@@ -16,7 +16,15 @@ So sánh số ảnh trước khi gộp với số cảnh khác nhau sau khi gộ
 ## Khung báo cáo nộp bài
 ### Vấn đề và nghiên cứu
 
-[Người 2 điền]
+**Phạm vi.** Kho ảnh camera trước của xe (dự án RoboTaxi của nhóm) được lấy từ các chuyến lái xe IDD, mỗi chuyến có nhiều khung hình. Nhóm thu thập báo "đủ ảnh", nhưng ảnh của cùng một chuyến có thể là cùng một cảnh.
+
+**Giả thuyết.** (1) Đếm theo số ảnh làm độ phủ trông cao hơn thực tế, vì nhiều khung cùng chuyến là cùng một cảnh. (2) Kho chủ yếu là ảnh ban ngày, trời khô; các điều kiện đêm, mưa và sương bị thiếu.
+
+**Tài liệu đã đọc.**
+- Slide Day 16, trang 24 và 45: trùng chính xác dùng SHA-256; gần trùng dùng pHash hoặc embedding rồi kiểm cặp bằng mắt; dùng `drive_id` để nhận biết ảnh cùng nhóm; không gọi số cụm là số cảnh độc lập khi chưa có bằng chứng.
+- Thư viện ImageHash (https://github.com/JohannesBuchner/imagehash): pHash lấy DCT của ảnh xám thu nhỏ, so khoảng cách Hamming giữa hai mã 64 bit.
+
+**Lý do chọn phương pháp.** SHA-256 loại trùng tuyệt đối. Nguồn IDD có mã chuyến và số khung nên gộp theo metadata (cùng chuyến, khung liền nhau cách ≤ 300 frame) là cách rẻ nhất, không cần GPU. pHash được dùng thêm để bắt ảnh trùng gần như y hệt giữa các chuyến (≤ 10) và làm phương pháp so sánh. Kết quả cho thấy pHash đơn thuần tách kém trên ảnh đường phố (xem mục kết quả).
 
 ### Dữ liệu và quyền sử dụng
 
