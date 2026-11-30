@@ -2,7 +2,7 @@
   "schema": "day16-codex-v1",
   "group_id": "K5-L2-Day16-D-2A202604056",
   "track": "D",
-  "status": "partial",
+  "status": "completed",
   "protocol": {
     "pool": "robotaxi_5k-train-idd-15drives-150img-seed16 + yolo_mvd-dark28",
     "evaluation_unit": "scene",

@@ -68,13 +68,67 @@ Tham số chốt trước khi đo nằm ở đầu [scripts/analyze.py](scripts/
 
 ### Đối chứng và kết quả
 
-[Người 5 điền]
+**Điều kiện so sánh.** Hai cách đếm trên cùng 178 ảnh và cùng 6 ô (thời điểm × thời tiết). Baseline đếm số ảnh; cách đề xuất đếm số cảnh khác nhau sau khi gộp. Đơn vị: lượt cảnh trong ô. Chỉ tiêu 200 cảnh mỗi ô lấy theo ví dụ Data Contract (slide 6) và ma trận độ phủ (slide 23).
+
+**Cách xác định điều kiện.**
+- Thời điểm: 28 ảnh có độ sáng < 50 được người kiểm xem lại. 18 ảnh là đêm thật; 10 ảnh không phải đêm được chuyển sang hàng "ngày". Toàn bộ 150 ảnh IDD có độ sáng 70–110.
+- Thời tiết: người kiểm gắn theo cảnh cho cả 107 cảnh. Cả 107 đều là trời khô; không có cảnh mưa, sương hay chưa xác định.
+
+**Ma trận trước và sau khi gộp** (chỉ tiêu 200 cảnh/ô)
+
+| Ô | Ảnh trước gộp | Cảnh sau gộp | Thiếu (đếm ảnh) | **Thiếu (đếm cảnh)** |
+| --- | --- | --- | --- | --- |
+| ngay_kho | 160 | 89 | 40 | **111** |
+| ngay_mua | 0 | 0 | 200 | **200** |
+| ngay_suong | 0 | 0 | 200 | **200** |
+| dem_kho | 18 | 18 | 182 | **182** |
+| dem_mua | 0 | 0 | 200 | **200** |
+| dem_suong | 0 | 0 | 200 | **200** |
+| **Tổng** | **178** | **107** | **1.022** | **1.093** |
+
+- Trùng chính xác (SHA-256): 0 / 15.753 cặp.
+- 150 ảnh IDD (15 chuyến) gộp thành 89 cảnh; mỗi chuyến có từ 2 đến 10 cảnh. 28 ảnh Mapillary giữ nguyên 28 cảnh vì không cặp nào có pHash ≤ 10.
+- Đếm ảnh che mất 71 lượt cảnh còn thiếu ở ô ngay_kho (111 so với 40).
+
+**Kiểm chứng bằng mắt trên 37 cặp** ([evidence/pairs.csv](evidence/pairs.csv)): 24 cặp có pHash ≤ 15 và 13 cặp khung gần nhau nhất của mỗi chuyến. Người kiểm đánh giá 11 cặp gần trùng và 26 cặp khác cảnh.
+
+| Phương pháp | Gộp đúng | Gộp sai | Bỏ sót | Không gộp, đúng | Số cảnh trên 178 ảnh |
+| --- | --- | --- | --- | --- | --- |
+| **Đề xuất: cùng chuyến, gap ≤ 300 + pHash ≤ 10** | **9** | 9 | **2** | 17 | 107 |
+| Chỉ pHash ≤ 10 | 0 | 1 | 11 | 25 | 177 |
+| Chỉ pHash ≤ 12 | 2 | 6 | 9 | 20 | 171 |
+| Chỉ pHash ≤ 14 | 3 | 21 | 8 | 5 | 156 |
+| Chỉ pHash ≤ 16 | 3 | 22 | 8 | 4 | 116 |
+
+Trên 37 cặp này, cách đề xuất bắt được 9/11 cặp gần trùng, nhưng trong 18 cặp nó gộp thì 9 cặp là gộp sai (9/18). pHash ở ngưỡng chặt gần như không gộp được gì; nới ngưỡng thì số ca gộp sai tăng nhanh hơn số ca gộp đúng.
 
 ### Phân tích lỗi và bước tiếp theo
 
-[Người 4 điền]
+**Ca gộp sai (`grouped=true`, `near_duplicate=false`): 9 ca.** Ví dụ `d302-f0010791 / d302-f0010837` chỉ cách 46 frame nhưng người kiểm thấy đã là cảnh khác. Ca bỏ sót ngược chiều: `d554-f0021739 / d554-f0022066` cách 327 frame (vượt ngưỡng nên không gộp) nhưng vẫn gần trùng.
+
+**Giả thuyết nguyên nhân.** Khoảng cách frame không đại diện cho quãng đường xe đã đi: xe chạy nhanh thì vài chục frame đã sang đoạn khác, xe dừng thì hàng trăm frame vẫn cùng cảnh. Ngưỡng 300 được chốt trước, chưa hiệu chỉnh trên tập dev, và không quy đổi được ra giây vì không biết fps của IDD. Với pHash, ảnh đường phố có bố cục giống nhau (đường ở giữa, trời ở trên) nên ở ngưỡng ≤ 14 có 21 ca gộp sai, phần lớn là cặp khác chuyến.
+
+**Hệ quả với kết quả.** Vì có gộp sai, 89 cảnh ở ô ngay_kho có thể là **ước lượng thấp**, tức mức thiếu 111 có thể bị phóng đại. Vì vậy `scene_basis=estimate`.
+
+**Giới hạn khác.** 37 cặp được chọn theo pHash và khoảng frame, không phải mẫu ngẫu nhiên, nên tỷ lệ 9/18 không suy rộng được cho toàn kho. Thời điểm đêm được sàng lọc trước bằng độ sáng nên ảnh đêm sáng đèn (≥ 50) có thể bị bỏ qua.
+
+**Kế hoạch thu bù.** Lọc metadata trên BDD100K, bộ có thuộc tính `weather` (rainy, foggy) và `timeofday` cho từng ảnh, để bù 800 lượt cảnh mưa/sương (4 ô × 200). Bù 182 cảnh đêm khô và 111 cảnh ngày khô từ các chuyến độc lập. Khi thu bù, đếm theo video hoặc chuyến của BDD100K và kiểm lại cặp gần trùng như trên trước khi tính vào chỉ tiêu.
 
 ### Demo và đóng góp
 
-[Người 5 điền]
+Mã nhóm: K5-L2-Day16-D-2A202604056
+
+| Thành viên | Vai trò được phân công | Việc đã làm thực tế |
+| --- | --- | --- |
+| Nguyễn Viết Minh | Thu thập dữ liệu và quyền sử dụng | `data_manifest.csv`, `scripts/build_pool.py`, `.gitignore`; khung README và mục "Dữ liệu và quyền sử dụng" |
+| Phạm Trần Anh | Thiết kế thử nghiệm và cấu hình | `submission.json`, `evidence/quota.csv`; mục "Vấn đề và nghiên cứu" |
+| Phạm Quang Huy | Gán observations (ảnh → ô → cảnh) | `evidence/observations.csv`, `scripts/make_night_check.py`, `scripts/make_weather_check.py`; mục "Cài đặt và chạy lại" |
+| Lê Đức Thanh | Phát hiện và kiểm cặp gần trùng | `evidence/pairs.csv`, `scripts/make_review.py`; mục "Phân tích lỗi và bước tiếp theo" |
+| Cao Văn Dương | Tổng hợp kết quả và báo cáo cuối | `scripts/analyze.py`, `scripts/check_submission.py`; mục "Đối chứng và kết quả" và "Demo và đóng góp" |
+
+Có dùng coding agent hỗ trợ viết mã; các thành viên giải thích được phương pháp (slide 50).
+
+**Bước demo:** chạy `python scripts/analyze.py` để in lại ma trận và bảng so sánh; mở cặp `#29` (`d302-f0010791 / d302-f0010837`) trong `work/pair_review/` để giải thích ca gộp sai.
+
+**Thử thách bổ sung:** so sánh cách đề xuất với pHash ở 5 ngưỡng (8 đến 16) trên cùng 37 cặp đã kiểm (bảng ở mục kết quả).
 
