@@ -40,7 +40,31 @@ So sánh số ảnh trước khi gộp với số cảnh khác nhau sau khi gộ
 
 ### Cài đặt và chạy lại
 
-[Người 3 điền]
+Python 3.12.10; numpy 2.5.5, Pillow 13.0.0, ImageHash 4.3.2 (không cần GPU, không cần pandas).
+
+```powershell
+$env:PYTHONIOENCODING="utf-8"
+pip install numpy pillow imagehash
+# 0. (một lần) quét độ sáng yolo_mvd -> work/mvd_brightness.csv
+# 1. dựng kho 178 ảnh và tính SHA-256 + pHash mọi cặp
+python scripts/build_pool.py --src "D:/datasets/robotaxi_5k/images/train" --mvd-root "D:/datasets/yolo_mvd" --mvd-brightness work/mvd_brightness.csv
+# 2. tạo ảnh ghép cho người kiểm (cặp gần trùng / ảnh đêm / thời tiết theo cảnh)
+python scripts/make_review.py
+python scripts/make_night_check.py
+python scripts/analyze.py
+python scripts/make_weather_check.py
+# 3. sau khi người kiểm điền work/review_sheet.csv, night_check.csv, weather_check.csv
+python scripts/analyze.py
+python scripts/check_submission.py
+```
+
+Tham số chốt trước khi đo nằm ở đầu [scripts/analyze.py](scripts/analyze.py): `MAX_GAP=300`, `CROSS_PHASH=10`, `NIGHT_BRIGHTNESS=50`, `TARGET_PER_CELL=200`. Bước demo có thể chạy lại: `python scripts/analyze.py` in lại ma trận và bảng so sánh trong vài giây.
+
+**Giới hạn của `scene_basis=estimate`.** `scene_id` trong [evidence/observations.csv](evidence/observations.csv) là cụm do quy tắc gộp tạo ra, chưa được xác minh là cảnh độc lập: hai khung cùng chuyến, liền nhau trong kho và cách nhau ≤ 300 frame, hoặc hai ảnh bất kỳ có pHash ≤ 10, thì chung một cụm. Vì vậy 107 cảnh và số cảnh thiếu từng ô (ví dụ `ngay_kho`: 89 cảnh, thiếu 111) chỉ là ước lượng.
+
+- Có thể gộp sai: khoảng cách frame không cho biết xe đã đi bao xa, và việc nối chuỗi các khung liền nhau có thể đưa hai khung ở xa nhau vào cùng một cụm.
+- Có thể bỏ sót: cùng một đoạn đường nhưng cách nhau hơn 300 frame (ví dụ khi xe dừng) và pHash > 10 sẽ bị đếm thành nhiều cảnh.
+- 28 ảnh Mapillary không có mã chuyến nên chỉ gộp được bằng pHash; hiện mỗi ảnh được tính là một cảnh.
 
 ### Đối chứng và kết quả
 
