@@ -1,124 +1,48 @@
 # Day 16 · Đề D · Tìm lỗ hổng độ phủ do ảnh gần trùng
 
-So sánh số ảnh trước khi gộp với số cảnh khác nhau sau khi gộp. Tìm các điều kiện còn thiếu và đề xuất thu bù. Đây là bài làm theo nhóm.
+So sánh số ảnh trước khi gộp với số cảnh khác nhau sau khi gộp trên một kho ảnh lái xe; tìm các điều kiện còn thiếu và đề xuất thu bù.
 
-## Nộp bài theo 4 bước
+**Kết quả chính:** 178 ảnh còn **107 cảnh** sau khi gộp. Ô Ngày × Khô có 160 ảnh nhưng chỉ **89 cảnh**: đếm ảnh báo thiếu 40, đếm cảnh thực tế thiếu **111** (chỉ tiêu 200). Bốn ô mưa/sương có **0 ảnh**. Tổng thiếu **1.093 lượt cảnh** (đếm ảnh chỉ báo 1.022).
 
-1. Sao chép cả thư mục mẫu của đề D. Giữ nguyên tên tệp và tiêu đề cột CSV.
-2. Mở `submission.json`. Điền mã nhóm vào `group_id` và cấu hình thử nghiệm vào mục `protocol`. Giữ nguyên `schema` và `track`. Đổi `status` thành `completed` nếu đã hoàn thành, hoặc `partial` nếu nộp phần đã làm. Với bài chạy lỗi, ghi bước lỗi, log và hướng sửa trong báo cáo.
-3. Điền `data_manifest.csv` và các bảng trong `evidence/` rồi lưu CSV dạng UTF-8. Hoàn thành phần **Khung báo cáo nộp bài** bên dưới.
-4. Chuẩn bị một link repo hoặc notebook mà người chấm có quyền xem. Đặt README, JSON và CSV cùng bài nộp. Nếu dùng notebook, đính kèm hoặc liên kết tới các tệp minh chứng từ notebook. Xem thông báo của Lab Coach về kênh nộp, thời hạn và ai cần gửi link.
-
-## Cách làm và ghi kết quả
-
-- Khai báo các trục trong `protocol.coverage_axes`, ví dụ thời điểm × thời tiết. Trong `evidence/quota.csv`, mỗi dòng ghi một ô cần đo (`cell_id`) và số cảnh mục tiêu (`target`, số nguyên dương). Giữ cả ô có chỉ tiêu nhưng chưa có ảnh.
-- Trong `evidence/observations.csv`, điền một dòng cho mỗi cặp mẫu và ô. Ghi `cell_id=unknown` nếu chưa biết điều kiện, hoặc `scene_id=unknown` nếu chưa biết cảnh. Đặt chỉ tiêu cho các ô đã định nghĩa.
-- Dùng `scene_basis=verified` khi đã xác minh cảnh. Khi cả `scene_id` và `group_id` của manifest cùng chỉ một cảnh, dùng cùng mã. Dùng `scene_basis=estimate` nếu chỉ có cụm ảnh ước lượng và nêu giới hạn.
-- Trong `evidence/pairs.csv`, `grouped` cho biết thuật toán đã gộp cặp hay chưa. `near_duplicate` cho biết kết quả kiểm bằng mắt. Một ca gộp sai có `grouped=true` và `near_duplicate=false`. Nếu chưa gặp ca này, ghi số cặp đã kiểm và giới hạn.
-- Báo số ảnh trước gộp, số cảnh sau gộp, số cảnh thiếu từng ô và kế hoạch thu bù. Nếu một cảnh thuộc nhiều ô, tổng thiếu tính theo lượt cảnh trong ô.
-
-## Các cột dễ nhầm
-
-| Trường | Cách điền |
+| Tệp | Nội dung |
 | --- | --- |
-| `group_id` | Trong `submission.json` là mã **nhóm học viên**. Trong `data_manifest.csv` là mã **cảnh, chuyến, phiên thu hoặc người tham gia** dùng để gom mẫu liên quan. Dùng `unknown` khi chưa xác định. |
-| `sample_id`, `source_item_id` | `sample_id` là mã nhóm đặt để nối manifest với các bảng minh chứng. `source_item_id` là mã mẫu tại nguồn. |
-| `role` | `train` = huấn luyện, `dev` = phát triển, `pool` = kho ứng viên hoặc nguồn đang phân tích, `test` = kiểm tra độc lập, `excluded` = loại khỏi thử nghiệm. Tách các nhóm mẫu liên quan khi chúng thuộc những tập cần độc lập. |
-| Quyền sử dụng | Ghi nguồn, URL, giấy phép hoặc điều khoản dùng, mục đích dùng, ngày và người kiểm quyền. `rights_status` dùng `allowed`, `review` hoặc `blocked`. `share_allowed` dùng `yes`, `no` hoặc `review`. Đưa mẫu chưa rõ quyền dùng vào `excluded`. Chỉ chia sẻ tư liệu gốc khi có quyền chia sẻ. |
-| `seed`, `reference` | `seed` là số nguyên để có thể lặp lại lựa chọn ngẫu nhiên. Dùng `null` cho cách chạy tất định. `reference` ghi vị trí bằng chứng đã kiểm trong báo cáo hoặc tệp được phép chia sẻ. Các cờ trong CSV dùng `true` hoặc `false`. |
-
-## Ví dụ điền mẫu
-
-Các ID, số liệu và nguồn dưới đây là dữ liệu giả lập. Khi nộp, thay bằng dữ liệu của nhóm.
-
-`submission.json`
-
-```json
-{
-  "schema": "day16-codex-v1",
-  "group_id": "NHOM-DEMO",
-  "track": "D",
-  "status": "completed",
-  "protocol": {
-    "pool": "kho-demo-v1",
-    "evaluation_unit": "scene",
-    "baseline": {
-      "name": "Đếm ảnh trước khi gộp",
-      "seed": null
-    },
-    "proposed": {
-      "name": "Đếm cảnh sau khi gộp",
-      "seed": null
-    },
-    "split_rule": "So sánh hai cách đếm trên cùng tập ảnh và cùng các ô.",
-    "verification_rule": "Đối chiếu mã cảnh và xem lại cặp ảnh gần trùng.",
-    "scene_basis": "verified",
-    "coverage_axes": [
-      "thoi_diem",
-      "thoi_tiet"
-    ],
-    "grouping_rule": "Dùng mã cảnh đã xác minh để gộp."
-  }
-}
-```
-
-`data_manifest.csv` minh họa một dòng. Thêm một dòng cho mỗi mẫu dùng trong các bảng minh chứng.
-
-```csv
-sample_id,source_name,source_url,source_version,source_item_id,access_date,license_ref,rights_status,approved_use,rights_checked_on,rights_checked_by,share_allowed,transformations,checksum,role,group_id
-img-01,DuLieuDemo,https://example.org/day16-demo,v1,goc-01,2026-11-29,Giay-phep-demo,allowed,lab,2026-11-29,Nguoi-kiem-demo,no,none,,pool,scene-01
-```
-
-`evidence/quota.csv`
-
-```csv
-cell_id,target
-dem_mua,2
-dem_suong,1
-```
-
-`evidence/observations.csv`
-
-```csv
-sample_id,cell_id,scene_id
-img-01,dem_mua,scene-01
-img-02,dem_mua,scene-01
-img-03,unknown,unknown
-```
-
-`evidence/pairs.csv`
-
-```csv
-left_id,right_id,grouped,near_duplicate,reference
-img-01,img-02,true,true,README.md
-```
-
-Ô `dem_mua` có 2 ảnh thuộc 1 cảnh, còn thiếu 1 cảnh. Ô `dem_suong` có 0 ảnh, còn thiếu 1 cảnh. `unknown` được báo riêng.
+| [submission.json](submission.json) | Cấu hình thử nghiệm |
+| [data_manifest.csv](data_manifest.csv) | 178 mẫu: nguồn, giấy phép, biến đổi, checksum, mã chuyến |
+| [evidence/quota.csv](evidence/quota.csv) | 6 ô và chỉ tiêu |
+| [evidence/observations.csv](evidence/observations.csv) | Ảnh → ô → cảnh |
+| [evidence/pairs.csv](evidence/pairs.csv) | 37 cặp đã kiểm bằng mắt: `grouped` (thuật toán) và `near_duplicate` (người kiểm) |
+| [scripts/](scripts/) | Mã chạy lại toàn bộ |
 
 ## Khung báo cáo nộp bài
-
-Điền nội dung thật dưới từng mục sau.
-
 ### Vấn đề và nghiên cứu
 
-[Nêu phạm vi, giả thuyết, ít nhất một tài liệu kỹ thuật đáng tin cậy đã đọc và lý do chọn phương pháp.]
+[Người 2 điền]
 
 ### Dữ liệu và quyền sử dụng
 
-[Nêu lý do chọn dữ liệu, cách chia tập, số mẫu hoặc số cảnh và những giới hạn. Ghi quyền của dữ liệu, nhãn và mô hình nếu dùng. Nếu tự thu dữ liệu, mô tả cách xin đồng ý, bảo vệ người tham gia và giới hạn quyền xem. Ghi rõ nguồn nếu dùng dữ liệu diễn cảnh hoặc mô phỏng.]
+| Nguồn | Số ảnh | Cách chọn | Giấy phép | Trạng thái |
+| --- | --- | --- | --- | --- |
+| IDD (India Driving Dataset) Part I và II, qua bộ `robotaxi_5k` của nhóm | 150 | Ngẫu nhiên 15 / 61 chuyến có ≥ 10 khung (seed 16); mỗi chuyến 1 cửa sổ 10 khung liền nhau | Điều khoản IDD hiển thị khi tải (cần đăng nhập insaan.iiit.ac.in): nghiên cứu phi thương mại | `allowed` (lab nghiên cứu; người tải xác nhận điều khoản) |
+| Mapillary Vistas v2.0, qua bộ `yolo_mvd` của nhóm | 28 | Có chủ đích: mọi ảnh có độ sáng xám trung bình < 50 trong 17.849 ảnh clean | CC BY-NC-SA 4.0 | `allowed` |
+
+- **Biến đổi:** ảnh IDD đã được thu nhỏ về 640×360 và nén JPEG chất lượng 92 bởi `convert_tools_v2`, nên checksum khác ảnh gốc. Ảnh Mapillary đã được mã hóa lại JPEG. Manifest ghi `source_item_id` để truy về ảnh gốc (90 ảnh truy được tới `idd20kII` trên máy; 60 ảnh thuộc IDD Part I).
+- **Nhóm mẫu:** `group_id` = `drive-<số chuyến>` cho IDD. Mapillary là ảnh lẻ, không có mã chuyến, nên `group_id=unknown`.
+- **Chia sẻ:** `share_allowed=no` cho mọi mẫu. Ảnh không đưa vào repo (`.gitignore` chặn `work/`, `*.jpg`, `*.png`); chỉ nộp ID, checksum và bảng minh chứng.
+- **Giới hạn:** IDD chụp ở Ấn Độ, chỉ có ban ngày và trời khô; Mapillary là ảnh cộng đồng từ nhiều camera, khác cảm biến với IDD. Kho là dữ liệu công khai, chưa đủ để nghiệm thu cho xe thật.
 
 ### Cài đặt và chạy lại
 
-[Ghi phiên bản thư viện, lệnh hoặc thứ tự ô notebook, cấu hình và một bước có thể chạy lại khi demo.]
+[Người 3 điền]
 
 ### Đối chứng và kết quả
 
-[Nêu đối chứng, điều kiện so sánh, bảng kết quả, đơn vị đếm và đường dẫn tới bằng chứng. Ghi tử số và mẫu số với các tỷ lệ.]
+[Người 5 điền]
 
 ### Phân tích lỗi và bước tiếp theo
 
-[Mô tả ít nhất một ca sai hoặc một giới hạn của phương pháp. Nêu cách xử lý hoặc cách kiểm chứng tiếp.]
+[Người 4 điền]
 
 ### Demo và đóng góp
 
-[Ghi mỗi thành viên làm gì, bước đã demo và lời giải thích một ca sai. Nếu có thử thách bổ sung, dẫn tới phần minh chứng.]
+[Người 5 điền]
+
